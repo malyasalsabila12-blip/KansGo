@@ -48,6 +48,21 @@ a {
 
 button {
   cursor: pointer;
+  transition: transform 140ms ease;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+
+  button:active {
+    transform: none;
+  }
 }
 
 img {
@@ -237,9 +252,9 @@ img {
 
 .hero-photo-scene > img {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: auto 0 0 auto;
+  width: 88%;
+  height: 88%;
   object-fit: contain;
   object-position: right bottom;
   filter: saturate(1.12) contrast(1.05);
@@ -322,7 +337,7 @@ img {
 
 @keyframes kansas-illustration-float {
   from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(0, -5px, 0) scale(1.015); }
+  to { transform: translate3d(0, -3px, 0) scale(1.005); }
 }
 
 @keyframes kansas-sunlight {
@@ -754,7 +769,7 @@ img {
   width: min(calc(100% - 20px), 560px);
   height: 68px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   align-items: end;
   padding: 7px 5px 6px;
   border: 1.5px solid var(--border);

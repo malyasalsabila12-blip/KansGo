@@ -370,9 +370,6 @@ function App() {
         <button className={page === 'info' ? 'active' : ''} onClick={() => navigate('info')}>
           <Compass size={20} /><span>Info</span>
         </button>
-        <button onClick={() => navigate('stall')}>
-          <Bookmark size={20} /><span>Warung</span>
-        </button>
       </nav>
 
       <Randomizer
@@ -405,7 +402,6 @@ function HomePage({
     <>
       <section className="hero">
         <div className="hero__copy">
-          <span className="hero__kicker"><span /> SEDANG BUKA</span>
           <h1>Anti bingung,<br /><em>anti antre di Kansas.</em></h1>
           <p>Semua info warung, harga terbaru, dan rekomendasi anak FIB dalam satu layar.</p>
         </div>
