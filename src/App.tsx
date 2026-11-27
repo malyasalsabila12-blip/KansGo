@@ -23,6 +23,9 @@ import { menus, stalls, type Category, type MenuItem, type Speed, type Stall } f
 
 type Page = 'home' | 'explore' | 'stall' | 'info'
 type CrowdLevel = 'quiet' | 'moderate' | 'busy'
+type PriceFilter = 'all' | 'under15' | '15to20' | 'over20'
+type SpeedFilter = 'all' | Speed
+type CategoryFilter = 'Semua' | Category
 
 interface CanteenStatus {
   time: string
@@ -31,6 +34,15 @@ interface CanteenStatus {
 }
 
 const categories: Array<'Semua' | Category> = ['Semua', 'Nasi', 'Mie/Sup', 'Camilan', 'Minuman']
+
+type MenuFilterProps = {
+  category: CategoryFilter
+  setCategory: (value: CategoryFilter) => void
+  priceFilter: PriceFilter
+  setPriceFilter: (value: PriceFilter) => void
+  speedFilter: SpeedFilter
+  setSpeedFilter: (value: SpeedFilter) => void
+}
 
 const speedLabels: Record<Speed, string> = {
   cepat: 'Sat-set',
@@ -334,6 +346,11 @@ function App() {
             setSearch={setSearch}
             category={category}
             setCategory={setCategory}
+            priceFilter={priceFilter}
+            setPriceFilter={setPriceFilter}
+            speedFilter={speedFilter}
+            setSpeedFilter={setSpeedFilter}
+            filteredMenus={filteredMenus}
             onExplore={() => navigate('explore')}
             onStall={openStall}
           />
@@ -381,22 +398,106 @@ function App() {
   )
 }
 
+function MenuFilters({
+  category,
+  setCategory,
+  priceFilter,
+  setPriceFilter,
+  speedFilter,
+  setSpeedFilter,
+}: MenuFilterProps) {
+  const priceOptions: Array<[PriceFilter, string]> = [
+    ['all', 'Semua'],
+    ['under15', '<15k'],
+    ['15to20', '15–20k'],
+    ['over20', '>20k'],
+  ]
+  const speedOptions: Array<[SpeedFilter, string]> = [
+    ['all', 'Semua'],
+    ['cepat', '<5 mnt'],
+    ['sedang', '5–10 mnt'],
+    ['lama', '>10 mnt'],
+  ]
+
+  return (
+    <>
+      <div className="filter-group">
+        <span className="filter-label">Kategori</span>
+        <div className="category-row">
+          {categories.map((item) => (
+            <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>
+              {item}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="filter-group filter-group--grid">
+        <div>
+          <span className="filter-label">Harga</span>
+          <div className="compact-pills">
+            {priceOptions.map(([value, label]) => (
+              <button
+                key={value}
+                className={priceFilter === value ? 'active' : ''}
+                onClick={() => setPriceFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <span className="filter-label">Kecepatan</span>
+          <div className="compact-pills">
+            {speedOptions.map(([value, label]) => (
+              <button
+                key={value}
+                className={speedFilter === value ? 'active' : ''}
+                onClick={() => setSpeedFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
 function HomePage({
   search,
   setSearch,
   category,
   setCategory,
+  priceFilter,
+  setPriceFilter,
+  speedFilter,
+  setSpeedFilter,
+  filteredMenus,
   onExplore,
   onStall,
-}: {
+}: MenuFilterProps & {
   search: string
   setSearch: (value: string) => void
-  category: 'Semua' | Category
-  setCategory: (value: 'Semua' | Category) => void
+  filteredMenus: MenuItem[]
   onExplore: () => void
   onStall: (stall: Stall) => void
 }) {
-  const recommended = menus.filter((menu) => menu.bestseller).slice(0, 4)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const hasActiveFilters =
+    search.trim() !== '' ||
+    category !== 'Semua' ||
+    priceFilter !== 'all' ||
+    speedFilter !== 'all'
+  const recommended = (hasActiveFilters ? filteredMenus : menus.filter((menu) => menu.bestseller)).slice(0, 4)
+  const resetFilters = () => {
+    setSearch('')
+    setCategory('Semua')
+    setPriceFilter('all')
+    setSpeedFilter('all')
+  }
 
   return (
     <>
@@ -425,48 +526,74 @@ function HomePage({
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Cari nasi, mie, jus..."
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') onExplore()
-              }}
             />
             {search && (
               <button onClick={() => setSearch('')} aria-label="Hapus pencarian"><X size={16} /></button>
             )}
           </label>
-          <button className="filter-button" onClick={onExplore} aria-label="Buka filter">
+          <button
+            className="filter-button"
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-label={filtersOpen ? 'Tutup filter' : 'Buka filter'}
+            aria-expanded={filtersOpen}
+            aria-controls="home-filter-panel"
+          >
             <SlidersHorizontal size={19} />
           </button>
         </div>
-        <div className="category-row">
-          {categories.map((item) => (
-            <button
-              key={item}
-              className={category === item ? 'active' : ''}
-              onClick={() => {
-                setCategory(item)
-                if (item !== 'Semua') onExplore()
-              }}
+        <AnimatePresence initial={false}>
+          {filtersOpen && (
+            <motion.div
+              id="home-filter-panel"
+              className="home-filter-collapse"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: 'easeInOut' }}
             >
-              {item === 'Semua' ? 'Semua' : item}
-            </button>
-          ))}
-        </div>
+              <div className="home-filter-panel">
+                <MenuFilters
+                  category={category}
+                  setCategory={setCategory}
+                  priceFilter={priceFilter}
+                  setPriceFilter={setPriceFilter}
+                  speedFilter={speedFilter}
+                  setSpeedFilter={setSpeedFilter}
+                />
+                <div className="home-filter-panel__footer">
+                  <span>{filteredMenus.length} menu ditemukan</span>
+                  {hasActiveFilters && (
+                    <button className="home-filter-reset" onClick={resetFilters}>Reset filter</button>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
 
       <section className="section">
         <div className="section-heading">
           <div>
-            <span>Yang paling dicari</span>
-            <h2>Rekomendasi hari ini</h2>
+            <span>{hasActiveFilters ? 'Menu pilihan filter' : 'Yang paling dicari'}</span>
+            <h2>{hasActiveFilters ? 'Hasil filter' : 'Rekomendasi hari ini'}</h2>
           </div>
           <button onClick={onExplore}>Lihat semua</button>
         </div>
-        <div className="menu-carousel">
-          {recommended.map((menu) => {
-            const stall = stalls.find((item) => item.id === menu.stallId)!
-            return <MenuCard key={menu.id} menu={menu} stall={stall} onOpenStall={onStall} />
-          })}
-        </div>
+        {recommended.length > 0 ? (
+          <div className="menu-carousel">
+            {recommended.map((menu) => {
+              const stall = stalls.find((item) => item.id === menu.stallId)!
+              return <MenuCard key={menu.id} menu={menu} stall={stall} onOpenStall={onStall} />
+            })}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <UtensilsCrossed size={30} />
+            <h3>Menu tidak ditemukan</h3>
+            <p>Coba ubah kata kunci atau filter lainnya.</p>
+          </div>
+        )}
       </section>
 
       <section className="section stall-section">
@@ -499,12 +626,7 @@ function ExplorePage({
 }: {
   search: string
   setSearch: (value: string) => void
-  category: 'Semua' | Category
-  setCategory: (value: 'Semua' | Category) => void
-  priceFilter: 'all' | 'under15' | '15to20' | 'over20'
-  setPriceFilter: (value: 'all' | 'under15' | '15to20' | 'over20') => void
-  speedFilter: 'all' | Speed
-  setSpeedFilter: (value: 'all' | Speed) => void
+} & MenuFilterProps & {
   filteredMenus: MenuItem[]
   onStall: (stall: Stall) => void
 }) {
@@ -520,57 +642,14 @@ function ExplorePage({
         {search && <button onClick={() => setSearch('')} aria-label="Hapus pencarian"><X size={16} /></button>}
       </label>
 
-      <div className="filter-group">
-        <span className="filter-label">Kategori</span>
-        <div className="category-row">
-          {categories.map((item) => (
-            <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>
-              {item}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="filter-group filter-group--grid">
-        <div>
-          <span className="filter-label">Harga</span>
-          <div className="compact-pills">
-            {[
-              ['all', 'Semua'],
-              ['under15', '<15k'],
-              ['15to20', '15–20k'],
-              ['over20', '>20k'],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                className={priceFilter === value ? 'active' : ''}
-                onClick={() => setPriceFilter(value as typeof priceFilter)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <span className="filter-label">Kecepatan</span>
-          <div className="compact-pills">
-            {[
-              ['all', 'Semua'],
-              ['cepat', '<5 mnt'],
-              ['sedang', '5–10 mnt'],
-              ['lama', '>10 mnt'],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                className={speedFilter === value ? 'active' : ''}
-                onClick={() => setSpeedFilter(value as typeof speedFilter)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+      <MenuFilters
+        category={category}
+        setCategory={setCategory}
+        priceFilter={priceFilter}
+        setPriceFilter={setPriceFilter}
+        speedFilter={speedFilter}
+        setSpeedFilter={setSpeedFilter}
+      />
 
       <div className="results-heading">
         <strong>{filteredMenus.length} menu ditemukan</strong>

@@ -423,6 +423,43 @@ img {
   box-shadow: 0 3px 0 #b5c5b0;
 }
 
+.filter-button[aria-expanded='true'] {
+  background: #e2ecdf;
+}
+
+.home-filter-collapse {
+  overflow: hidden;
+}
+
+.home-filter-panel {
+  margin-top: 12px;
+}
+
+.home-filter-panel > .filter-group:first-child {
+  margin-top: 0;
+}
+
+.home-filter-panel__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(197, 212, 192, 0.7);
+  color: #7e8b81;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.home-filter-reset {
+  border: 0;
+  background: transparent;
+  color: #61765e;
+  font-size: 11px;
+  font-weight: 800;
+}
+
 .category-row,
 .compact-pills {
   display: flex;
