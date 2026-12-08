@@ -48,11 +48,19 @@ a {
 
 button {
   cursor: pointer;
-  transition: transform 140ms ease;
+  transition: transform 140ms ease, filter 140ms ease;
 }
 
-button:active {
+@media (hover: hover) {
+  button:not(:disabled):hover {
+    transform: translateY(-1px) scale(1.015);
+    filter: brightness(1.03);
+  }
+}
+
+button:not(:disabled):active {
   transform: scale(0.97);
+  filter: brightness(0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -60,8 +68,10 @@ button:active {
     transition: none;
   }
 
-  button:active {
+  button:not(:disabled):hover,
+  button:not(:disabled):active {
     transform: none;
+    filter: none;
   }
 }
 
@@ -571,17 +581,23 @@ img {
   grid-template-columns: 92px 1fr;
   min-height: 126px;
   overflow: hidden;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--sage);
   border-radius: 16px;
   background: var(--white);
-  box-shadow: 0 3px 0 rgba(197, 212, 192, 0.65);
+  box-shadow: 0 3px 0 rgba(125, 155, 118, 0.45);
   scroll-snap-align: start;
+}
+
+.menu-card,
+.stall-card {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 
 .menu-card > img {
   width: 92px;
   height: 100%;
   object-fit: cover;
+  transition: transform 240ms ease;
 }
 
 .menu-card__copy {
@@ -674,11 +690,45 @@ img {
   display: grid;
   grid-template-columns: 118px 1fr;
   overflow: hidden;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--sage);
   border-radius: 16px;
   background: var(--white);
-  box-shadow: 0 3px 0 rgba(197, 212, 192, 0.65);
+  box-shadow: 0 3px 0 rgba(125, 155, 118, 0.45);
   cursor: pointer;
+}
+
+.stall-card__image {
+  transition: transform 240ms ease;
+}
+
+@media (hover: hover) {
+  .menu-card:hover,
+  .stall-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--sage);
+    box-shadow: 0 7px 0 rgba(125, 155, 118, 0.45);
+  }
+
+  .menu-card:hover > img,
+  .stall-card:hover .stall-card__image {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-card,
+  .stall-card,
+  .menu-card > img,
+  .stall-card__image {
+    transition: none;
+  }
+
+  .menu-card:hover,
+  .stall-card:hover,
+  .menu-card:hover > img,
+  .stall-card:hover .stall-card__image {
+    transform: none;
+  }
 }
 
 .stall-card__image-wrap {
@@ -713,11 +763,18 @@ img {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #43a047;
+}
+
+.status-dot.is-open::before {
+  background: var(--green); /* Leaf Green */
+}
+
+.status-dot.is-closing::before {
+  background: var(--amber); /* Amber */
 }
 
 .status-dot.is-closed::before {
-  background: var(--red);
+  background: var(--red); /* Terracotta Red */
 }
 
 .stall-card__body {
@@ -918,8 +975,16 @@ img {
 }
 
 @keyframes cover-wobble {
-  from { transform: rotate(-3deg) translateX(-2px); }
-  to { transform: rotate(3deg) translateX(2px); }
+  from { transform: rotate(-8deg) translateX(-2px); }
+  to { transform: rotate(8deg) translateX(2px); }
+}
+
+.confetti-piece {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: var(--gold);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 
 .eyebrow {
@@ -1395,47 +1460,55 @@ img {
 
 .review-strip {
   grid-auto-flow: column;
-  grid-auto-columns: 72%;
-  gap: 9px;
+  grid-auto-columns: 160px;
+  gap: 12px;
   overflow-x: auto;
-  padding-bottom: 7px;
+  padding-bottom: 12px;
   scroll-snap-type: x mandatory;
 }
 
 .review-card {
-  min-height: 185px;
+  aspect-ratio: 9/16;
   border: 1.5px solid var(--border);
   border-radius: 16px;
   background: #eef3ec;
-  padding: 12px;
+  padding: 16px;
   scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 .review-card__avatar {
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   display: grid;
   place-items: center;
-  margin-bottom: 8px;
   border: 1.5px solid #d2a73f;
   border-radius: 50%;
   background: var(--white);
   color: #4270bc;
   font-weight: 900;
+  font-size: 18px;
 }
 
 .review-card small {
   color: #71806f;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 800;
 }
 
 .review-card p {
-  min-height: 62px;
-  margin: 8px 0;
+  flex-grow: 1;
+  margin: 12px 0;
   font-family: 'Fredoka', sans-serif;
   font-size: 14px;
   line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
 }
 
 .review-stars {
@@ -1857,7 +1930,7 @@ img {
   }
 
   .review-strip {
-    grid-auto-columns: 310px;
+    grid-auto-columns: 200px;
   }
 
   .floor-plan {

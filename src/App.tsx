@@ -18,14 +18,14 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { menus, stalls, type Category, type MenuItem, type Speed, type Stall } from './data'
 
 type Page = 'home' | 'explore' | 'stall' | 'info'
 type CrowdLevel = 'quiet' | 'moderate' | 'busy'
-type PriceFilter = 'all' | 'under15' | '15to20' | 'over20'
-type SpeedFilter = 'all' | Speed
-type CategoryFilter = 'Semua' | Category
+type PriceFilter = 'under15' | '15to20' | 'over20'
+type SpeedFilter = Speed
+type CategoryFilter = Category
 
 interface CanteenStatus {
   time: string
@@ -36,12 +36,12 @@ interface CanteenStatus {
 const categories: Array<'Semua' | Category> = ['Semua', 'Nasi', 'Mie/Sup', 'Camilan', 'Minuman']
 
 type MenuFilterProps = {
-  category: CategoryFilter
-  setCategory: (value: CategoryFilter) => void
-  priceFilter: PriceFilter
-  setPriceFilter: (value: PriceFilter) => void
-  speedFilter: SpeedFilter
-  setSpeedFilter: (value: SpeedFilter) => void
+  category: CategoryFilter[]
+  setCategory: (value: CategoryFilter[]) => void
+  priceFilter: PriceFilter[]
+  setPriceFilter: (value: PriceFilter[]) => void
+  speedFilter: SpeedFilter[]
+  setSpeedFilter: (value: SpeedFilter[]) => void
 }
 
 const speedLabels: Record<Speed, string> = {
@@ -91,6 +91,55 @@ function useCanteenStatus(): CanteenStatus {
   return status
 }
 
+function useAutoScroll<T extends HTMLElement>(itemCount: number, delayMs = 3000) {
+  const ref = useRef<T>(null)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || itemCount <= 1) return
+
+    let intervalId: ReturnType<typeof setInterval>
+    
+    const startSlide = () => {
+      intervalId = setInterval(() => {
+        if (!el) return
+        const scrollMax = el.scrollWidth - el.clientWidth
+        if (scrollMax <= 0) return
+        if (el.scrollLeft >= scrollMax - 10) {
+          el.scrollTo({ left: 0, behavior: 'smooth' })
+        } else {
+          const cardWidth = el.firstElementChild?.clientWidth || 280
+          const gap = 10
+          el.scrollBy({ left: cardWidth + gap, behavior: 'smooth' })
+        }
+      }, delayMs)
+    }
+
+    startSlide()
+
+    const pauseSlide = () => clearInterval(intervalId)
+    const resumeSlide = () => {
+      clearInterval(intervalId)
+      startSlide()
+    }
+
+    el.addEventListener('pointerenter', pauseSlide)
+    el.addEventListener('pointerleave', resumeSlide)
+    el.addEventListener('touchstart', pauseSlide, { passive: true })
+    el.addEventListener('touchend', resumeSlide, { passive: true })
+
+    return () => {
+      clearInterval(intervalId)
+      el.removeEventListener('pointerenter', pauseSlide)
+      el.removeEventListener('pointerleave', resumeSlide)
+      el.removeEventListener('touchstart', pauseSlide)
+      el.removeEventListener('touchend', resumeSlide)
+    }
+  }, [itemCount, delayMs])
+
+  return ref
+}
+
 function StallCard({
   stall,
   onOpen,
@@ -98,6 +147,29 @@ function StallCard({
   stall: Stall
   onOpen: (stall: Stall) => void
 }) {
+  const getStallStatus = (stall: Stall) => {
+    if (!stall.isOpen) return { label: 'Tutup', className: 'is-closed' }
+    
+    const now = new Date()
+    // For demo purposes, let's assume it's 16:00
+    // In a real app we'd parse now.getHours() and now.getMinutes()
+    const currentMinutes = now.getHours() * 60 + now.getMinutes()
+    
+    const [closeHour, closeMinute] = stall.closeHour.split('.').map(Number)
+    const closingTimeMinutes = closeHour * 60 + (closeMinute || 0)
+    
+    const minutesUntilClose = closingTimeMinutes - currentMinutes
+    
+    if (minutesUntilClose <= 0) {
+      return { label: 'Tutup', className: 'is-closed' }
+    } else if (minutesUntilClose <= 60) {
+      return { label: 'Tutup sbt. lagi', className: 'is-closing' }
+    }
+    return { label: 'Buka', className: 'is-open' }
+  }
+
+  const status = getStallStatus(stall)
+
   return (
     <motion.article
       className="stall-card"
@@ -106,8 +178,8 @@ function StallCard({
     >
       <div className="stall-card__image-wrap">
         <img className="stall-card__image" src={stall.image} alt={stall.name} />
-        <span className={`status-dot ${stall.isOpen ? 'is-open' : 'is-closed'}`}>
-          {stall.isOpen ? 'Buka' : 'Tutup'}
+        <span className={`status-dot ${status.className}`}>
+          {status.label}
         </span>
       </div>
       <div className="stall-card__body">
@@ -212,6 +284,26 @@ function Randomizer({
               <div className="cover-dome">
                 {rolling ? <UtensilsCrossed size={42} /> : <span>?</span>}
               </div>
+              {result && !rolling && (
+                <div className="confetti-container" style={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', height: '100%', pointerEvents: 'none' }}>
+                  {[...Array(12)].map((_, i) => (
+                    <motion.div
+                      key={i}
+                      className="confetti-piece"
+                      initial={{ y: 20, x: 0, opacity: 1, scale: 0 }}
+                      animate={{
+                        y: -100 - Math.random() * 50,
+                        x: (Math.random() - 0.5) * 150,
+                        opacity: [1, 1, 0],
+                        scale: [0, 1.5, 1],
+                        rotate: Math.random() * 360
+                      }}
+                      transition={{ duration: 0.8, ease: "easeOut" }}
+                      style={{ position: 'absolute', top: '50%', left: '50%' }}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
             <p className="eyebrow">PILIH ANGGARANMU</p>
             <h2>Ngapain mikir lama?</h2>
@@ -265,9 +357,9 @@ function App() {
   )
   const [selectedStall, setSelectedStall] = useState<Stall>(stalls[0])
   const [search, setSearch] = useState('')
-  const [category, setCategory] = useState<'Semua' | Category>('Semua')
-  const [priceFilter, setPriceFilter] = useState<'all' | 'under15' | '15to20' | 'over20'>('all')
-  const [speedFilter, setSpeedFilter] = useState<'all' | Speed>('all')
+  const [category, setCategory] = useState<CategoryFilter[]>([])
+  const [priceFilter, setPriceFilter] = useState<PriceFilter[]>([])
+  const [speedFilter, setSpeedFilter] = useState<SpeedFilter[]>([])
   const [randomizerOpen, setRandomizerOpen] = useState(showFirstVisitNotice)
   const [saved, setSaved] = useState<string[]>([])
 
@@ -289,21 +381,53 @@ function App() {
   }
 
   const filteredMenus = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase()
+    const rawSearch = search.trim().toLowerCase()
+    // Simple synonym dictionary
+    const synonyms: Record<string, string[]> = {
+      'mie': ['bakmi', 'mi', 'noodle'],
+      'bakmi': ['mie', 'mi', 'noodle'],
+      'ayam': ['chick', 'chicken'],
+      'nasi': ['rice'],
+    }
+    
+    // Check if raw search matches any synonyms to expand the search terms
+    const searchTerms = [rawSearch]
+    Object.entries(synonyms).forEach(([key, values]) => {
+      if (rawSearch.includes(key)) {
+        values.forEach(v => searchTerms.push(rawSearch.replace(key, v)))
+      }
+    })
+
     return menus.filter((menu) => {
       const stall = stalls.find((item) => item.id === menu.stallId)!
-      const searchMatch =
-        !normalizedSearch ||
-        menu.name.toLowerCase().includes(normalizedSearch) ||
-        stall.name.toLowerCase().includes(normalizedSearch) ||
-        menu.tags.some((tag) => tag.includes(normalizedSearch))
-      const categoryMatch = category === 'Semua' || menu.category === category
+      
+      const searchMatch = !rawSearch || searchTerms.some(term => {
+        // Simple fuzzy match logic (allows typos by checking if characters exist in order)
+        const fuzzyMatch = (str: string, pattern: string) => {
+          let patternIdx = 0
+          let strIdx = 0
+          while (patternIdx < pattern.length && strIdx < str.length) {
+            if (pattern[patternIdx] === str[strIdx]) {
+              patternIdx++
+            }
+            strIdx++
+          }
+          return patternIdx === pattern.length
+        }
+        
+        const menuName = menu.name.toLowerCase()
+        const stallName = stall.name.toLowerCase()
+        return menuName.includes(term) || stallName.includes(term) || menu.tags.some(tag => tag.toLowerCase().includes(term)) || fuzzyMatch(menuName, term) || fuzzyMatch(stallName, term)
+      })
+
+      const categoryMatch = category.length === 0 || category.includes(menu.category)
       const priceMatch =
-        priceFilter === 'all' ||
-        (priceFilter === 'under15' && menu.price < 15000) ||
-        (priceFilter === '15to20' && menu.price >= 15000 && menu.price <= 20000) ||
-        (priceFilter === 'over20' && menu.price > 20000)
-      const stallSpeedMatch = speedFilter === 'all' || stall.speed === speedFilter
+        priceFilter.length === 0 ||
+        (priceFilter.includes('under15') && menu.price < 15000) ||
+        (priceFilter.includes('15to20') && menu.price >= 15000 && menu.price <= 20000) ||
+        (priceFilter.includes('over20') && menu.price > 20000)
+      const stallSpeedMatch = speedFilter.length === 0 || speedFilter.includes(stall.speed)
+      
       return searchMatch && categoryMatch && priceMatch && stallSpeedMatch
     })
   }, [search, category, priceFilter, speedFilter])
@@ -407,25 +531,47 @@ function MenuFilters({
   setSpeedFilter,
 }: MenuFilterProps) {
   const priceOptions: Array<[PriceFilter, string]> = [
-    ['all', 'Semua'],
     ['under15', '<15k'],
     ['15to20', '15–20k'],
     ['over20', '>20k'],
   ]
   const speedOptions: Array<[SpeedFilter, string]> = [
-    ['all', 'Semua'],
     ['cepat', '<5 mnt'],
     ['sedang', '5–10 mnt'],
     ['lama', '>10 mnt'],
   ]
+
+  const toggleCategory = (item: CategoryFilter) => {
+    if (category.includes(item)) {
+      setCategory(category.filter((c) => c !== item))
+    } else {
+      setCategory([...category, item])
+    }
+  }
+
+  const togglePrice = (item: PriceFilter) => {
+    if (priceFilter.includes(item)) {
+      setPriceFilter(priceFilter.filter((p) => p !== item))
+    } else {
+      setPriceFilter([...priceFilter, item])
+    }
+  }
+
+  const toggleSpeed = (item: SpeedFilter) => {
+    if (speedFilter.includes(item)) {
+      setSpeedFilter(speedFilter.filter((s) => s !== item))
+    } else {
+      setSpeedFilter([...speedFilter, item])
+    }
+  }
 
   return (
     <>
       <div className="filter-group">
         <span className="filter-label">Kategori</span>
         <div className="category-row">
-          {categories.map((item) => (
-            <button key={item} className={category === item ? 'active' : ''} onClick={() => setCategory(item)}>
+          {categories.filter(c => c !== 'Semua').map((item) => (
+            <button key={item} className={category.includes(item as CategoryFilter) ? 'active' : ''} onClick={() => toggleCategory(item as CategoryFilter)}>
               {item}
             </button>
           ))}
@@ -439,8 +585,8 @@ function MenuFilters({
             {priceOptions.map(([value, label]) => (
               <button
                 key={value}
-                className={priceFilter === value ? 'active' : ''}
-                onClick={() => setPriceFilter(value)}
+                className={priceFilter.includes(value) ? 'active' : ''}
+                onClick={() => togglePrice(value)}
               >
                 {label}
               </button>
@@ -453,8 +599,8 @@ function MenuFilters({
             {speedOptions.map(([value, label]) => (
               <button
                 key={value}
-                className={speedFilter === value ? 'active' : ''}
-                onClick={() => setSpeedFilter(value)}
+                className={speedFilter.includes(value) ? 'active' : ''}
+                onClick={() => toggleSpeed(value)}
               >
                 {label}
               </button>
@@ -488,15 +634,16 @@ function HomePage({
   const [filtersOpen, setFiltersOpen] = useState(false)
   const hasActiveFilters =
     search.trim() !== '' ||
-    category !== 'Semua' ||
-    priceFilter !== 'all' ||
-    speedFilter !== 'all'
-  const recommended = (hasActiveFilters ? filteredMenus : menus.filter((menu) => menu.bestseller)).slice(0, 4)
+    category.length > 0 ||
+    priceFilter.length > 0 ||
+    speedFilter.length > 0
+  const recommended = (hasActiveFilters ? filteredMenus : menus.filter((menu) => menu.bestseller)).slice(0, 10)
+  const carouselRef = useAutoScroll<HTMLDivElement>(recommended.length)
   const resetFilters = () => {
     setSearch('')
-    setCategory('Semua')
-    setPriceFilter('all')
-    setSpeedFilter('all')
+    setCategory([])
+    setPriceFilter([])
+    setSpeedFilter([])
   }
 
   return (
@@ -581,7 +728,7 @@ function HomePage({
           <button onClick={onExplore}>Lihat semua</button>
         </div>
         {recommended.length > 0 ? (
-          <div className="menu-carousel">
+          <div className="menu-carousel" ref={carouselRef}>
             {recommended.map((menu) => {
               const stall = stalls.find((item) => item.id === menu.stallId)!
               return <MenuCard key={menu.id} menu={menu} stall={stall} onOpenStall={onStall} />
@@ -590,8 +737,8 @@ function HomePage({
         ) : (
           <div className="empty-state">
             <UtensilsCrossed size={30} />
-            <h3>Menu tidak ditemukan</h3>
-            <p>Coba ubah kata kunci atau filter lainnya.</p>
+            <h3>Belum ketemu yang cocok?</h3>
+            <p>Coba kata kunci atau filter lain, siapa tahu ada yang pas buat kamu.</p>
           </div>
         )}
       </section>
@@ -664,8 +811,8 @@ function ExplorePage({
       {filteredMenus.length === 0 && (
         <div className="empty-state">
           <UtensilsCrossed size={34} />
-          <h3>Menu tidak ditemukan</h3>
-          <p>Coba ubah kata kunci atau filter lainnya.</p>
+          <h3>Belum ketemu yang cocok?</h3>
+          <p>Coba kata kunci atau filter lain, siapa tahu ada yang pas buat kamu.</p>
         </div>
       )}
     </div>
@@ -685,6 +832,7 @@ function StallPage({
 }) {
   const stallMenus = menus.filter((menu) => menu.stallId === stall.id)
   const signatures = stallMenus.filter((menu) => menu.signature)
+  const signaturesRef = useAutoScroll<HTMLDivElement>(signatures.length)
   const popular = stallMenus.filter((menu) => menu.bestseller)
 
   return (
@@ -720,7 +868,7 @@ function StallPage({
           <div className="section-heading">
             <div><span>Favorit pengunjung</span><h2>Menu paling direkomendasikan</h2></div>
           </div>
-          <div className="menu-carousel">
+          <div className="menu-carousel" ref={signaturesRef}>
             {signatures.map((menu) => (
               <article key={menu.id} className="signature-card">
                 <img src={menu.image} alt={menu.name} />
@@ -763,15 +911,25 @@ function StallPage({
         </div>
         <div className="review-strip">
           {[
-            ['Google Maps', '“Ayamnya juicy, sambalnya mantap. Datang pas tidak jam makan langsung cepat.”'],
-            ['TikTok', '“Hidden gem buat cari makan hemat di antara jadwal kuliah.”'],
-            ['Google Maps', '“Porsinya pas dan pembayarannya mudah pakai QRIS.”'],
-          ].map(([platform, quote], index) => (
+            ['Google Maps', '“Ayamnya juicy, sambalnya mantap. Datang pas tidak jam makan langsung cepat.”', '@budi_eats'],
+            ['TikTok', '“Hidden gem buat cari makan hemat di antara jadwal kuliah.”', '@anakfib_ui'],
+            ['Google Maps', '“Porsinya pas dan pembayarannya mudah pakai QRIS.”', '@sarah.makan'],
+          ].map(([platform, quote, creator], index) => (
             <article key={platform + index} className="review-card">
-              <div className="review-card__avatar">{platform === 'TikTok' ? '🎵' : 'G'}</div>
-              <small>{platform === 'TikTok' ? 'Ulasan TikTok' : 'Ulasan Google Maps'}</small>
+              <div>
+                <div className="review-card__avatar">{platform === 'TikTok' ? '🎵' : 'G'}</div>
+                <small>{platform === 'TikTok' ? 'Ulasan TikTok' : 'Ulasan Google Maps'}</small>
+              </div>
               <p>{quote}</p>
-              <div className="review-stars">★★★★★</div>
+              <div>
+                <div className="review-stars">★★★★★</div>
+                <small style={{display: 'block', marginTop: '4px', color: '#71806f', fontWeight: 'bold'}}>
+                  {creator}
+                </small>
+                <a href="#" style={{display: 'inline-block', marginTop: '8px', fontSize: '10px', color: '#4270bc', textDecoration: 'none', fontWeight: 'bold'}}>
+                  {platform === 'TikTok' ? 'Tonton di TikTok →' : 'Lihat di Maps →'}
+                </a>
+              </div>
             </article>
           ))}
         </div>
