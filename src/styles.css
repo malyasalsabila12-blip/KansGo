@@ -686,15 +686,17 @@ img {
 }
 
 .stall-card {
-  min-height: 118px;
+  height: 128px;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 118px 1fr;
+  grid-template-columns: 118px minmax(0, 1fr);
   overflow: hidden;
   border: 1.5px solid var(--sage);
   border-radius: 16px;
   background: var(--white);
   box-shadow: 0 3px 0 rgba(125, 155, 118, 0.45);
   cursor: pointer;
+  font-family: inherit;
 }
 
 .stall-card__image {
@@ -733,11 +735,12 @@ img {
 
 .stall-card__image-wrap {
   position: relative;
-  min-height: 118px;
+  min-height: 0;
+  height: 100%;
 }
 
 .stall-card__image {
-  width: 118px;
+  width: 100%;
   height: 100%;
   object-fit: cover;
 }
@@ -794,9 +797,13 @@ img {
 
 .stall-card h3 {
   margin: 0;
-  font-family: 'Fredoka', sans-serif;
+  font-family: inherit;
   font-size: 15px;
   line-height: 1.15;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .stall-card p {

@@ -177,13 +177,7 @@ function StallCard({
       onClick={() => onOpen(stall)}
     >
       <div className="stall-card__image-wrap">
-        <img 
-          className="stall-card__image" 
-          src={stall.image} 
-          alt={stall.name} 
-         
-          loading="lazy"
-        />
+        <img className="stall-card__image" src={stall.image} alt={stall.name} />
         <span className={`status-dot ${status.className}`}>
           {status.label}
         </span>
@@ -219,7 +213,7 @@ function MenuCard({
 }) {
   return (
     <motion.article className="menu-card" whileTap={{ scale: 0.985 }}>
-      <img src={menu.image} alt={menu.name} loading="lazy" />
+      <img src={menu.image} alt={menu.name} />
       <div className="menu-card__copy">
         <div className="menu-card__tags">
           {menu.signature && <span className="gold-tag">Signature</span>}
@@ -1033,4 +1027,3 @@ function InfoPage({
 }
 
 export default App
-
