@@ -11,6 +11,7 @@ import {
   MapPin,
   Navigation,
   Search,
+  ShoppingCart,
   SlidersHorizontal,
   Star,
   UtensilsCrossed,
@@ -989,9 +990,6 @@ function InfoPage({
           <button><Navigation size={15} /> Jalur terdekat</button>
         </div>
         <div className="floor-plan">
-          <div className="floor-plan__road" />
-          <div className="floor-plan__garden floor-plan__garden--left">🌳</div>
-          <div className="floor-plan__garden floor-plan__garden--right">🌳</div>
           {stalls.map((stall) => (
             <button
               key={stall.id}
@@ -1000,11 +998,12 @@ function InfoPage({
               onClick={() => onStall(stall)}
               aria-label={`Lihat ${stall.name}`}
             >
-              <span />
+              <span><ShoppingCart size={15} /></span>
               <b>{stall.shortName}</b>
             </button>
           ))}
-          <span className="entrance">Pintu masuk</span>
+          <span className="entrance entrance--left">Pintu masuk</span>
+          <span className="entrance entrance--bottom">Pintu masuk</span>
         </div>
         <div className="map-legend">
           <span><i className="fast" /> Sat-set &lt;5 mnt</span>

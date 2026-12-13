@@ -1,8 +1,8 @@
 ﻿# PRODUCT REQUIREMENTS DOCUMENT (PRD)
 ## Project: FIB UI Canteen (Kansas) Information & Menu Catalog
-**Version:** 1.2 (Visual & Experience Refined)  
+**Version:** 1.3 (Integrated Hand-Drawn Denah)  
 **Status:** Approved  
-**Last Updated:** November 27, 2026
+**Last Updated:** December 12, 2026
 
 ---
 
@@ -14,6 +14,7 @@ The FIB UI Canteen (widely known as Kansas) is a high-traffic culinary hub. Duri
 - **Information Transparency:** Provide menus and prices before the user arrives.
 - **Queue Reduction:** Use "Serving Speed" indicators to redirect users to faster stalls.
 - **Decision Support:** Help "Sat-Set" students choose meals in under 60 seconds with a "Cozy & Tactile" interface.
+- **Accurate Localization:** Map stall locations according to the official hand-drawn denah for better spatial recognition.
 
 ---
 
